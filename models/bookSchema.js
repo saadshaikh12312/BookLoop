@@ -79,4 +79,7 @@ const bookSchema = new Schema({
     }
 });
 
-module.exports = Book = mongoose.model("book", bookSchema);
+bookSchema.index({ updatedAt: -1 });
+bookSchema.index({ "price.sellingPrice": 1 });
+
+module.exports = mongoose.model("book", bookSchema);

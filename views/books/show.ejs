@@ -5,7 +5,7 @@
   <div class="row d-flex show-card">
 
     <div class="col-md-7 p-5 text-center show-img">
-      <img src="<%= book.image.url %>" alt="<%= book.image.url[0].filename %>" class="img-fluid rounded-start">
+      <img src="<%= imageDelivery(book.image.url, 1280) %>" alt="<%= book.title %>" class="img-fluid rounded-start" fetchpriority="high" decoding="async">
     </div>
 
 

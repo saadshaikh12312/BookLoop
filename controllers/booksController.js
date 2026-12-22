@@ -1,73 +1,41 @@
 const { cloudinary } = require("../cloudinaryConfig.js");
 const Book = require("../models/bookSchema.js");
 const User = require("../models/userSchema.js");
+const { BOOK_CARD_FIELDS } = require("../utils/bookCard.js");
 
 // get route : index page / home page : show all books with search and filter options
 module.exports.index = async (req, res) => {
-    let { q, sort } = req.query;
+    const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
+    const sort = req.query.sort;
+    const filters = {};
+    let sortOrder = {};
+    let heading = "Available Books";
 
-    // search by title | subject | university | location
-    if (req.query.q) {
-        const regex = new RegExp(q.trim(), "i");
-        let books = await Book.find({
-            $or: [
-                { title: regex },
-                { subject: regex },
-                { university: regex },
-                { location: regex },
-            ]
-        });
-
-        // if search result found
-        if (books.length) {
-            return res.render("books/index", { books, pageStyle: "index", heading: `Search result : " ${q} "` })
+    if (q) {
+        const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+        filters.$or = [{ title: regex }, { subject: regex }, { university: regex }, { location: regex }];
+        heading = `Search result : " ${q} "`;
+    } else if (sort === "newest") {
+        sortOrder = { updatedAt: -1 };
+        heading = "Newly added :";
+    } else if (sort === "low" || sort === "high") {
+        sortOrder = { "price.sellingPrice": sort === "low" ? 1 : -1 };
+        heading = sort === "low" ? "Sort by Lowest First :" : "Sort by Highest First :";
+    } else {
+        for (const [parameter, field] of [["course", "course"], ["condition", "condition"], ["exchangeType", "exchangetype"]]) {
+            if (typeof req.query[parameter] === "string" && req.query[parameter]) {
+                filters[field] = req.query[parameter];
+            }
         }
+        if (Object.keys(filters).length) heading = "Filtered :";
+    }
 
-        // if search result not found
+    const books = await Book.find(filters).sort(sortOrder).select(BOOK_CARD_FIELDS).lean();
+    if (q && !books.length) {
         req.flash("error", `No result found for "${q}"`);
         return res.redirect("/books");
     }
-
-    //sort by newest , price: low / high
-    if (sort) {
-        // sort by newest first
-        if (sort === "newest") {
-            let books = await Book.find().sort({ updatedAt: -1 });
-            if (books)
-                return res.render("books/index", { books, pageStyle: "index", heading: `Newly added :` })
-        }
-        // sort by lowest first
-        else if (sort === "low") {
-            let books = await Book.find().sort({ "price.sellingPrice": 1 });
-            if (books)
-                return res.render("books/index", { books, pageStyle: "index", heading: `Sort by Lowest First :` })
-        }
-        // sort by highest first
-        else if (sort === "high") {
-            let books = await Book.find().sort({ "price.sellingPrice": -1 });
-            if (books)
-                return res.render("books/index", { books, pageStyle: "index", heading: `Sort by Highest First :` })
-        }
-    }
-
-    //filters 
-    const filters = {};
-
-    // remove null feilds
-    if (req.query.course)
-        filters.course = req.query.course;
-    if (req.query.condition)
-        filters.condition = req.query.condition;
-    if (req.query.exchangeType)
-        filters.exchangetype = req.query.exchangeType;
-
-    let books = await Book.find(filters);
-
-    // if filter is applied then filtered books is send , otherwise all books are send
-    if (books) {
-        let heading = (Object.keys(filters).length) ? `Filtered :` : `Available Books `;
-        return res.render("books/index", { books, pageStyle: "index", heading })
-    }
+    return res.render("books/index", { books, pageStyle: "index", heading });
 };
 
 // get route : render new book form
@@ -107,7 +75,7 @@ module.exports.newBook = async (req, res) => {
 module.exports.showBook = async (req, res) => {
     const { id } = req.params;
 
-    const book = await Book.findById(id);
+    const book = await Book.findById(id).lean();
 
     // if book is not found in DB , redirect to books index page
     if (!book) {
@@ -124,7 +92,7 @@ module.exports.showBook = async (req, res) => {
         delete req.session.requestStatus;
 
         if (requestStatus === "accepted") {
-            const owner = await User.findById(book.owner);
+            const owner = await User.findById(book.owner).select("name.firstName mobileNo").lean();
 
             const message = `Hi ${owner.name.firstName}, this is ${req.user.name.firstName}.\nMy request for the book "${book.title}" was accepted. I’m contacting you to proceed further.`;
 

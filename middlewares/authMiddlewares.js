@@ -1,4 +1,5 @@
 const Request = require("../models/requestSchema.js")
+const Book = require("../models/bookSchema.js")
 
 module.exports.isLoggedIn = (req, res, next) => {
     if (req.isAuthenticated()) {

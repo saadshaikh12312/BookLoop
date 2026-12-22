@@ -16,17 +16,19 @@ const localStrategy = require("passport-local");
 const flash = require('connect-flash');
 const MongoStore = require('connect-mongo').default;
 const User = require("./models/userSchema.js");
+const imageDelivery = require("./utils/imageDelivery.js");
 
 const app = express();
 const dbUrl = process.env.ATLAS_DB_URL;
-const port = process.env.PORT;
+const port = process.env.PORT || 3000;
+const databaseConnection = mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 10000, maxPoolSize: 10 });
 
 
 // ----------------------- middleware functions -----------------------
 
 //session store in mongoDB
 const store = new MongoStore({
-    mongoUrl: dbUrl,
+    clientPromise: databaseConnection.then(() => mongoose.connection.getClient()),
     touchAfter: 24 * 3600,
     ttl: 604800,
 })
@@ -46,8 +48,8 @@ const sessionOption = session({
 
 // flash data middleware
 const flashDataMiddleware = (req, res, next) => {
-    res.locals.success = req.flash("success");
-    res.locals.error = req.flash("error");
+    res.locals.success = req.session.flash?.success ? req.flash("success") : [];
+    res.locals.error = req.session.flash?.error ? req.flash("error") : [];
     res.locals.currUser = req.user;
     res.locals.redirectUrl = req.session.redirectUrl;
     res.locals.currentPath = req.path;
@@ -60,6 +62,7 @@ const flashDataMiddleware = (req, res, next) => {
 app.engine("ejs", ejsMate);     // use ejs-mate for all ejs templates  
 app.set("view engine", "ejs");      // set view engine to ejs
 app.set("views", path.join(__dirname, ("views")));      // set views directory to /views
+app.locals.imageDelivery = imageDelivery;
 
 
 // ----------------------- middlewares -----------------------
@@ -67,7 +70,8 @@ app.set("views", path.join(__dirname, ("views")));      // set views directory t
 app.use(express.urlencoded({ extended: true }));        // parse incoming request bodies with urlencoded payloads
 app.use(express.json());        // parse incoming request bodies with JSON payloads
 app.use(methodOverride("_method")) ;        // override HTTP methods using query parameter _method
-app.use(express.static(path.join(__dirname, "public")));        // serve static files from /public directory
+app.use(express.static(path.join(__dirname, "public"), { maxAge: process.env.RENDER_GIT_COMMIT ? "10m" : 0 }));
+app.get("/healthz", (req, res) => res.sendStatus(mongoose.connection.readyState === 1 ? 200 : 503));
 app.use((req, res, next) => {       // set default title for all pages
     res.locals.title = "BookLoop";
     next();
@@ -84,18 +88,6 @@ passport.deserializeUser(User.deserializeUser());       // deserialize user inst
 
 // storing flash data in res.locals
 app.use(flashDataMiddleware);
-
-
-// ----------------------- database connection -----------------------
-function connect_db(db) {
-    mongoose
-        .connect(db, { serverSelectionTimeoutMS: 5000 })
-        .then(() => console.log("💻 Mondodb Connected"))
-        .catch(err => {
-            console.error("MongoDB connection failed:", err.message || err);
-        });
-}
-connect_db(dbUrl);
 
 
 // -------------------- Routes --------------------
@@ -116,7 +108,6 @@ app.use("/", usersRoute)
 app.use("/", pagesRoute);
 
 
-app.listen(port, () => console.log(`Server running on port ${port} 🔥`));
 
 // ----------------------- Error Handling Middlewares -----------------------
 
@@ -167,3 +158,10 @@ app.use((err, req, res, next) => {
         pageStyle: "error"
     });
 });
+
+Promise.all([databaseConnection, store.collectionP])
+    .then(() => app.listen(port, () => console.log(`Server ready on port ${port}`)))
+    .catch(err => {
+        console.error("Database startup failed:", err.name, err.code || "");
+        process.exit(1);
+    });

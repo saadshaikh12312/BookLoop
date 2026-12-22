@@ -82,7 +82,7 @@ if (flash) {
 
 
 //--------------- auto typing effect in search bar ------------------
-const searchInput = document.querySelector(".nav-search-input");
+const searchInputs = document.querySelectorAll(".nav-search-input");
 
 const words = [
     "Title",
@@ -94,30 +94,34 @@ const words = [
 let wordIndex = 0;
 let charIndex = 0;
 let isDeleting = false;
+let typingTimer;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function typeEffect() {
-    const currentWord = words[wordIndex];
-
-    if (!isDeleting) {
-        // typing
-        searchInput.placeholder = currentWord.slice(0, charIndex + 1);
-        charIndex++;
-
-        if (charIndex === currentWord.length) {
-            setTimeout(() => (isDeleting = true), 1500);
-        }
-    } else {
-        // deleting
-        searchInput.placeholder = currentWord.slice(0, charIndex - 1);
-        charIndex--;
-
-        if (charIndex === 0) {
-            isDeleting = false;
-            wordIndex = (wordIndex + 1) % words.length;
-        }
+    clearTimeout(typingTimer);
+    if (!searchInputs.length || document.hidden) return;
+    if (reduceMotion.matches) {
+        searchInputs.forEach(input => { input.placeholder = "Search"; });
+        return;
     }
 
-    setTimeout(typeEffect, isDeleting ? 60 : 100);
+    const currentWord = words[wordIndex];
+    charIndex += isDeleting ? -1 : 1;
+    searchInputs.forEach(input => { input.placeholder = currentWord.slice(0, charIndex); });
+    let delay = isDeleting ? 60 : 100;
+
+    if (!isDeleting && charIndex === currentWord.length) {
+        isDeleting = true;
+        delay = 1500;
+    } else if (isDeleting && charIndex === 0) {
+        isDeleting = false;
+        wordIndex = (wordIndex + 1) % words.length;
+        delay = 100;
+    }
+
+    typingTimer = setTimeout(typeEffect, delay);
 }
 
+document.addEventListener("visibilitychange", typeEffect);
+reduceMotion.addEventListener("change", typeEffect);
 typeEffect();
