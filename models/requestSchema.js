@@ -29,4 +29,6 @@ const requestSchema = new Schema(
     }
 );
 
+requestSchema.index({ book: 1, sender: 1 });
+
 module.exports = mongoose.model("request", requestSchema);

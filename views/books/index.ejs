@@ -30,11 +30,11 @@
 
   <!-- all books cards  -->
   <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 row-cols-xxl-5 g-3">
-    <% for (let book of books) { %>
+    <% for (const [index, book] of books.entries()) { %>
     <div class="col d-flex justify-content-center">
       <div class="card h-100 book-card">
 
-        <img src="<%= book.image.url %>" class="card-img-top" alt="book image" loading="lazy">
+        <img src="<%= imageDelivery(book.image.url, 480) %>" class="card-img-top" alt="<%= book.title %>" loading="<%= index < 5 ? 'eager' : 'lazy' %>" fetchpriority="<%= index === 0 ? 'high' : 'auto' %>" decoding="async">
 
         <div class="label <%= book.exchangetype %>"><%= book.exchangetype %></div>
 

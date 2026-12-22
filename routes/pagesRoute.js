@@ -1,10 +1,10 @@
 const express = require("express");
 const router = express.Router();
+const booksController = require("../controllers/booksController.js");
+const { wrapAsync } = require("../middlewares/wrapAsync.js");
 
 // landing page 
-router.get("/", (req, res) => {
-    res.render("pages/landing", { pageStyle: "landing" });
-});
+router.get("/", wrapAsync(booksController.index));
 
 // contact page
 router.get("/contact", (req, res) => {

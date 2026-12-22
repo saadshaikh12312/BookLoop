@@ -5,6 +5,6 @@
 <script src="/js/main.js"></script>
 
 <!-- Page-specific Js -->
-<% if (typeof pageStyle !== "undefined") { %>
+<% if (typeof pageStyle !== "undefined" && ["index", "show", "account"].includes(pageStyle)) { %>
 <script src="/js/<%= pageStyle %>.js"></script>
 <% } %>

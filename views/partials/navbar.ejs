@@ -54,7 +54,7 @@
 
       <!-- brand || Logo -->
       <a class="navbar-brand " href="/books">
-        <img src="https://res.cloudinary.com/djufaockt/image/upload/v1771445127/logo_vvepr4.png" alt="BookLoop" class="bl-brand-img">
+        <img src="<%= imageDelivery('https://res.cloudinary.com/djufaockt/image/upload/v1771445127/logo_vvepr4.png', 320) %>" alt="BookLoop" class="bl-brand-img" decoding="async">
       </a>
 
       <!-- mobile toggle -->
@@ -67,13 +67,13 @@
 
         <!-- left links -->
         <div class="navbar-nav bl-nav-links">
-          <a class="nav-link <%= currentPath.startsWith('/books') && currentPath !== '/books/new' ? 'active' : '' %>" href="/books"> Browse </a>
+          <a class="nav-link <%= (currentPath === '/' || currentPath.startsWith('/books')) && currentPath !== '/books/new' ? 'active' : '' %>" href="/books"> Browse </a>
           <a class="nav-link <%= currentPath === '/books/new' ? 'active' : '' %>" href="/books/new"> Host a book </a>
           <a class="nav-link <%= currentPath.startsWith('/mybooks') ? 'active' : '' %>" href="/mybooks"> My listed book </a>
           <a class="nav-link <%= currentPath === '/about' ? 'active' : '' %>" href="/about"> About BookLoop </a>
           <a class="nav-link <%= currentPath === '/contact' ? 'active' : '' %> show-contact" href="/contact"> Contact-us </a>
 
-          <form class="d-flex nav-search display-none" role="search">
+          <form class="d-flex nav-search display-none" role="search" action="/books" method="get">
             <input class="form-control nav-search-input" name="q" type="search" placeholder="Search" aria-label="Search" />
             <button class="btn btn-outline-success nav-search-btn" type="submit">Search</button>
           </form>
@@ -98,7 +98,7 @@
   </div>
 </nav>
 <div class="mb-search position-sticky">
-  <form class="d-flex nav-search" role="search">
+  <form class="d-flex nav-search" role="search" action="/books" method="get">
     <input class="form-control nav-search-input" name="q" type="search" placeholder="Search" aria-label="Search" />
     <button class="btn btn-outline-success nav-search-btn" id="nav-search-btn" type="submit">Search</button>
   </form>

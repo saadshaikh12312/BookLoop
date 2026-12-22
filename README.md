@@ -428,6 +428,11 @@ Start the application:
 node app.js
 ```
 
+The root route opens the book catalog directly. The app shares one MongoDB
+connection with its session store, uses compact Cloudinary images for cards,
+and exposes `/healthz` for readiness checks. Render's free instance can still
+require a cold start after inactivity.
+
 For development:
 
 ```bash
