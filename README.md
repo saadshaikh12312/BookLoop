@@ -8,6 +8,8 @@ BookLoop is a student-focused textbook marketplace that helps students **buy, se
 
 **Demo:** https://bookloop-8vh5.onrender.com/
 
+**Developer:** [Saad Shaikh — Full-Stack Developer Portfolio](https://saadshaikh-portfolio.netlify.app/)
+
 ---
 
 ## Overview
